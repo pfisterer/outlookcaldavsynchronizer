@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>CalDavSynchronizer</displayName>
+  <description>Einstellungen für das Outlook-Add-in CalDavSynchronizer</description>
+  <resources>
+    <stringTable>
+      <string id="CalDavSynchronizer">CalDavSynchronizer</string>
+      <string id="SUPPORTED_AutoDiscovery">CalDavSynchronizer mit automatischer Erkennung</string>
+      <string id="AutoDiscovery">Kalender und Adressbücher automatisch erkennen</string>
+      <string id="AutoDiscovery_Help">Hält die Synchronisationsprofile mit den Sammlungen in Einklang, die der CalDAV-/CardDAV-Server dem Benutzer anbietet.
+
+Beim Start von Outlook und danach im eingestellten Prüfintervall fragt das Add-in die eigenen und freigegebenen Kalender und Adressbücher ab (auf Wunsch auch Aufgabenlisten). Eine neue Sammlung bekommt einen Outlook-Ordner (unterhalb des Standardordners für Kalender, Kontakte bzw. Aufgaben) und ein Synchronisationsprofil; eine umbenannte wird umbenannt. Eine Sammlung, die auf dem Server fehlt, verliert ihr Profil erst nach der eingestellten Zahl aufeinanderfolgender erfolgreicher Abfragen, und der von der Erkennung angelegte Ordner wandert in „Gelöschte Elemente“. Schlägt eine Abfrage fehl oder meldet der Server plötzlich gar keine Sammlungen, wird nichts entfernt; auf dem Server wird nie etwas gelöscht.
+
+Von Hand angelegte Profile bleiben unverändert. Ein von Hand angelegtes Profil für dieselbe Sammlung und denselben Benutzer wird übernommen statt doppelt angelegt. Löscht der Benutzer ein verwaltetes Profil, wird es nicht wieder angelegt, solange der Server die Sammlung anbietet.
+
+Anmeldung: „Datei“ liest Benutzername und Kennwort aus einer JSON-Datei (Pfade mit Punkten, z. B. nextcloud.username); Umgebungsvariablen wie %USERNAME% werden ersetzt. „Outlook-Konto“ verwendet das Kennwort des Outlook-Mailkontos (auf Wunsch des unter „Outlook-Konto“ genannten) und den Benutzernamen aus „Benutzername“ bzw. dem Konto.
+
+Ausschlüsse: Muster mit *, getrennt durch „;“, geprüft gegen den letzten Teil der URL oder den Anzeigenamen, z. B. contact_birthdays oder z-*-generated--*.
+
+Deaktiviert: Die automatische Erkennung ist aus; vorhandene Profile bleiben, wie sie sind.</string>
+      <string id="CredentialSource_File">Datei (JSON)</string>
+      <string id="CredentialSource_Outlook">Outlook-Konto</string>
+      <string id="DisableUpdateCheck">Nicht nach neueren Versionen suchen</string>
+      <string id="DisableUpdateCheck_Help">Schaltet die Suche nach neueren CalDavSynchronizer-Versionen auf der Projektseite ab. Für zentral verwaltete Installationen dieser Fassung empfohlen, damit Benutzern nicht die Originalversion angeboten wird.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="AutoDiscovery">
+        <textBox refId="ServerUrl"><label>Server-URL (DAV-Wurzel)</label><defaultValue>https://cloud.example.org/remote.php/dav/</defaultValue></textBox>
+        <dropdownList refId="CredentialSource" noSort="true" defaultItem="0">Anmeldung aus</dropdownList>
+        <textBox refId="CredentialFile"><label>Zugangsdatei</label><defaultValue>\\server\freigabe$\%USERNAME%.json</defaultValue></textBox>
+        <textBox refId="CredentialUserNamePath"><label>Pfad des Benutzernamens in der Datei</label><defaultValue>nextcloud.username</defaultValue></textBox>
+        <textBox refId="CredentialPasswordPath"><label>Pfad des Kennworts in der Datei</label><defaultValue>nextcloud.password</defaultValue></textBox>
+        <textBox refId="UserName"><label>Benutzername (bei Anmeldung mit Outlook-Konto)</label></textBox>
+        <textBox refId="OutlookAccount"><label>Outlook-Konto (leer = Standardkonto)</label></textBox>
+        <decimalTextBox refId="IntervalMinutes" defaultValue="15">Prüfintervall (Minuten)</decimalTextBox>
+        <decimalTextBox refId="RemoveAfterMissing" defaultValue="2">Entfernen nach so vielen Abfragen ohne Sammlung</decimalTextBox>
+        <decimalTextBox refId="SynchronizationIntervalMinutes" defaultValue="15">Synchronisationsintervall neuer Profile (Minuten)</decimalTextBox>
+        <checkBox refId="Calendars" defaultChecked="true">Kalender</checkBox>
+        <checkBox refId="AddressBooks" defaultChecked="true">Adressbücher</checkBox>
+        <checkBox refId="TaskLists" defaultChecked="false">Aufgabenlisten</checkBox>
+        <checkBox refId="IncludeShared" defaultChecked="true">Für den Benutzer freigegebene Sammlungen einbeziehen</checkBox>
+        <checkBox refId="RemindersForShared" defaultChecked="true">Erinnerungen für freigegebene Kalender</checkBox>
+        <textBox refId="ExcludeCalendars"><label>Kalender ausschließen</label><defaultValue>contact_birthdays</defaultValue></textBox>
+        <textBox refId="ExcludeAddressBooks"><label>Adressbücher ausschließen</label><defaultValue>z-*-generated--*</defaultValue></textBox>
+        <textBox refId="ExcludeTaskLists"><label>Aufgabenlisten ausschließen</label></textBox>
+        <textBox refId="FolderSuffix"><label>Zusatz für Ordnernamen</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

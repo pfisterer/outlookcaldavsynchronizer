@@ -1,3 +1,5 @@
+> **This fork adds automatic discovery of calendars and address books** (new, renamed and removed collections are picked up without user interaction, configurable by group policy). See [AUTODISCOVERY.md](AUTODISCOVERY.md). Everything else is the original Outlook CalDav Synchronizer.
+
 ## Outlook CalDav Synchronizer ##
 
 Outlook Plugin, which synchronizes events, tasks and contacts between Outlook and Google, SOGo, Horde or any other CalDAV or CardDAV server. Supported Outlook versions are 2021, 2019, 2016, 2013, 2010 and 2007 and Office 365 for Desktop.

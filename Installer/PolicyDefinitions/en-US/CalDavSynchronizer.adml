@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<policyDefinitionResources xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" revision="1.0" schemaVersion="1.0" xmlns="http://schemas.microsoft.com/GroupPolicy/2006/07/PolicyDefinitions">
+  <displayName>CalDavSynchronizer</displayName>
+  <description>Settings for the Outlook add-in CalDavSynchronizer</description>
+  <resources>
+    <stringTable>
+      <string id="CalDavSynchronizer">CalDavSynchronizer</string>
+      <string id="SUPPORTED_AutoDiscovery">CalDavSynchronizer with auto discovery</string>
+      <string id="AutoDiscovery">Discover calendars and address books automatically</string>
+      <string id="AutoDiscovery_Help">Keeps the synchronization profiles in step with the collections the CalDAV/CardDAV server offers to the user.
+
+At Outlook start-up and then every "Check interval", the add-in lists the user's own and shared calendars and address books (optionally task lists). A new collection gets an Outlook folder (below the default calendar, contacts or tasks folder) and a synchronization profile; a renamed one is renamed. A collection that is gone from the server loses its profile after "Remove after missing" consecutive successful listings, and the folder auto discovery created moves to Deleted Items. Nothing is removed when a listing fails or when the server suddenly reports no collections at all; nothing is ever deleted on the server.
+
+Profiles created by hand are not changed. A hand-made profile for the same collection and user is taken over instead of creating a second one. When the user deletes a managed profile, it is not created again as long as the server still offers the collection.
+
+Login: "File" reads user name and password from a JSON file (dotted paths, e.g. nextcloud.username); environment variables such as %USERNAME% are expanded. "Outlook account" uses the password of the Outlook mail account (optionally of the account named in "Outlook account") and the user name from "User name" or the account.
+
+Exclusions: patterns with *, separated by ";", matched against the last part of the URL or the display name, e.g. contact_birthdays or z-*-generated--*.
+
+Disabled: auto discovery is off; existing profiles stay as they are.</string>
+      <string id="CredentialSource_File">File (JSON)</string>
+      <string id="CredentialSource_Outlook">Outlook account</string>
+      <string id="DisableUpdateCheck">Do not check for newer versions</string>
+      <string id="DisableUpdateCheck_Help">Switches off the check for newer CalDavSynchronizer versions on the project website. Recommended for centrally managed installations of this build, so users are not offered the original version.</string>
+    </stringTable>
+    <presentationTable>
+      <presentation id="AutoDiscovery">
+        <textBox refId="ServerUrl"><label>Server URL (DAV root)</label><defaultValue>https://cloud.example.org/remote.php/dav/</defaultValue></textBox>
+        <dropdownList refId="CredentialSource" noSort="true" defaultItem="0">Login from</dropdownList>
+        <textBox refId="CredentialFile"><label>Credential file</label><defaultValue>\\server\share$\%USERNAME%.json</defaultValue></textBox>
+        <textBox refId="CredentialUserNamePath"><label>User name path in the file</label><defaultValue>nextcloud.username</defaultValue></textBox>
+        <textBox refId="CredentialPasswordPath"><label>Password path in the file</label><defaultValue>nextcloud.password</defaultValue></textBox>
+        <textBox refId="UserName"><label>User name (Outlook account login)</label></textBox>
+        <textBox refId="OutlookAccount"><label>Outlook account (empty = default)</label></textBox>
+        <decimalTextBox refId="IntervalMinutes" defaultValue="15">Check interval (minutes)</decimalTextBox>
+        <decimalTextBox refId="RemoveAfterMissing" defaultValue="2">Remove after missing (listings)</decimalTextBox>
+        <decimalTextBox refId="SynchronizationIntervalMinutes" defaultValue="15">Synchronization interval of new profiles (minutes)</decimalTextBox>
+        <checkBox refId="Calendars" defaultChecked="true">Calendars</checkBox>
+        <checkBox refId="AddressBooks" defaultChecked="true">Address books</checkBox>
+        <checkBox refId="TaskLists" defaultChecked="false">Task lists</checkBox>
+        <checkBox refId="IncludeShared" defaultChecked="true">Include collections shared with the user</checkBox>
+        <checkBox refId="RemindersForShared" defaultChecked="true">Reminders for shared calendars</checkBox>
+        <textBox refId="ExcludeCalendars"><label>Exclude calendars</label><defaultValue>contact_birthdays</defaultValue></textBox>
+        <textBox refId="ExcludeAddressBooks"><label>Exclude address books</label><defaultValue>z-*-generated--*</defaultValue></textBox>
+        <textBox refId="ExcludeTaskLists"><label>Exclude task lists</label></textBox>
+        <textBox refId="FolderSuffix"><label>Suffix for folder names</label></textBox>
+      </presentation>
+    </presentationTable>
+  </resources>
+</policyDefinitionResources>

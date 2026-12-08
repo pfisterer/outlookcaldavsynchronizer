@@ -1,0 +1,51 @@
+<!--
+  MSI for the auto-discovery build of CalDavSynchronizer (WiX 5, built by .github/workflows/build.yml).
+  Per-machine install to Program Files; the add-in is registered for 64-bit and 32-bit Office under HKLM, like the original setup does for "all users".
+  Own UpgradeCode, so the original CalDavSynchronizer MSI and this build do not replace each other by accident; remove an existing original installation first.
+  Build: wix build Installer\CalDavSynchronizer.wxs -arch x64 -bindpath bin=CalDavSynchronizer\bin\Release -d Version=4.7.1001 -o CalDavSynchronizer.msi
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="CalDavSynchronizer (Auto Discovery)" Manufacturer="CalDavSynchronizer" Version="$(Version)" UpgradeCode="{E7E01746-C9AD-4DF4-8DDE-40D2B042A8B5}" Scope="perMachine" Compressed="yes">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of CalDavSynchronizer (Auto Discovery) is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <Property Id="ARPHELPLINK" Value="https://github.com/pfisterer/outlookcaldavsynchronizer" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="CalDavSynchronizer" />
+    </StandardDirectory>
+
+    <ComponentGroup Id="AddInFiles" Directory="INSTALLFOLDER">
+      <!-- The Microsoft.Office.Tools / VSTO runtime assemblies come with the Visual Studio Tools for Office runtime and are not shipped, like in the original setup. -->
+      <Files Include="!(bindpath.bin)\**">
+        <Exclude Files="!(bindpath.bin)\**\*.pdb" />
+        <Exclude Files="!(bindpath.bin)\Microsoft.Office.Tools*.dll" />
+        <Exclude Files="!(bindpath.bin)\Microsoft.VisualStudio.Tools.Applications.Runtime.dll" />
+      </Files>
+    </ComponentGroup>
+
+    <Component Id="AddInRegistration64" Directory="INSTALLFOLDER" Bitness="always64" Guid="{4A0C9E8B-2F6D-4E77-9C41-0B7A3D5E6F21}">
+      <RegistryKey Root="HKLM" Key="Software\Microsoft\Office\Outlook\Addins\CalDavSynchronizer.1">
+        <RegistryValue Name="FriendlyName" Type="string" Value="CalDavSynchronizer" />
+        <RegistryValue Name="Description" Type="string" Value="CalDavSynchronizer" />
+        <RegistryValue Name="LoadBehavior" Type="integer" Value="3" />
+        <RegistryValue Name="Manifest" Type="string" Value="file:///[INSTALLFOLDER]CalDavSynchronizer.vsto|vstolocal" KeyPath="yes" />
+      </RegistryKey>
+    </Component>
+
+    <Component Id="AddInRegistration32" Directory="INSTALLFOLDER" Bitness="always32" Guid="{9D3B6C1E-7A54-4F08-B2E9-5C8F1A0D3E47}">
+      <RegistryKey Root="HKLM" Key="Software\Microsoft\Office\Outlook\Addins\CalDavSynchronizer.1">
+        <RegistryValue Name="FriendlyName" Type="string" Value="CalDavSynchronizer" />
+        <RegistryValue Name="Description" Type="string" Value="CalDavSynchronizer" />
+        <RegistryValue Name="LoadBehavior" Type="integer" Value="3" />
+        <RegistryValue Name="Manifest" Type="string" Value="file:///[INSTALLFOLDER]CalDavSynchronizer.vsto|vstolocal" KeyPath="yes" />
+      </RegistryKey>
+    </Component>
+
+    <Feature Id="Main" Title="CalDavSynchronizer">
+      <ComponentGroupRef Id="AddInFiles" />
+      <ComponentRef Id="AddInRegistration64" />
+      <ComponentRef Id="AddInRegistration32" />
+    </Feature>
+  </Package>
+</Wix>
