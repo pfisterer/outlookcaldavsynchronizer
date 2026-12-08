@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [auto-discovery]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      - uses: NuGet/setup-nuget@v2
+
+      - name: Restore
+        run: nuget restore CalDavSynchronizer.sln
+
+      - name: Code signing certificate
+        id: cert
+        shell: pwsh
+        env:
+          CODESIGN_PFX: ${{ secrets.CODESIGN_PFX }}
+          CODESIGN_PFX_PASSWORD: ${{ secrets.CODESIGN_PFX_PASSWORD }}
+        run: |
+          # VSTO manifests must be signed. With the secret CODESIGN_PFX (base64) the organisation's certificate is used, otherwise a throw-away self-signed one (build check only).
+          if ($env:CODESIGN_PFX) {
+            $pfx = Join-Path $env:RUNNER_TEMP "codesign.pfx"
+            [IO.File]::WriteAllBytes($pfx, [Convert]::FromBase64String($env:CODESIGN_PFX))
+            $pw = ConvertTo-SecureString $env:CODESIGN_PFX_PASSWORD -AsPlainText -Force
+            $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $pw
+            Remove-Item $pfx
+          } else {
+            $cert = New-SelfSignedCertificate -Type CodeSigningCert -Subject "CN=CalDavSynchronizer build" -CertStoreLocation Cert:\CurrentUser\My
+          }
+          "thumbprint=$($cert.Thumbprint)" >> $env:GITHUB_OUTPUT
+
+      - name: Build add-in
+        run: msbuild CalDavSynchronizer\CalDavSynchronizer.csproj /p:Configuration=Release /p:ManifestCertificateThumbprint=${{ steps.cert.outputs.thumbprint }} /p:ManifestTimestampUrl= /m /v:minimal
+
+      - name: Build unit tests
+        run: msbuild CalDavSynchronizer.UnitTest\CalDavSynchronizer.UnitTests.csproj /p:Configuration=Release /m /v:minimal
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CalDavSynchronizer-bin
+          path: CalDavSynchronizer/bin/Release/
