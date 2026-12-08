@@ -55,6 +55,7 @@ using CalDavSynchronizer.Implementation;
 using CalDavSynchronizer.Implementation.Common;
 using CalDavSynchronizer.Implementation.Tasks;
 using CalDavSynchronizer.Implementation.TimeZones;
+using CalDavSynchronizer.AutoDiscovery;
 using CalDavSynchronizer.ProfileTypes;
 using CalDavSynchronizer.Scheduling.ComponentCollectors;
 using CalDavSynchronizer.Ui.Options;
@@ -82,6 +83,8 @@ namespace CalDavSynchronizer
         private static readonly object _synchronizationContextLock = new object();
         private readonly Scheduler _scheduler;
         private readonly IOptionsDataAccess _optionsDataAccess;
+        private readonly AutoDiscoveryRunner _autoDiscoveryRunner;
+        private System.Windows.Forms.Timer _autoDiscoveryTimer;
         private readonly IGeneralOptionsDataAccess _generalOptionsDataAccess;
         private readonly UpdateChecker _updateChecker;
         private readonly NameSpace _session;
@@ -168,6 +171,16 @@ namespace CalDavSynchronizer
             (_applicationDataDirectory, optionsFilePath) = GetOrCreateDataDirectory(applicationDataDirectoryBase, _session.CurrentProfileName);
 
             _optionsDataAccess = new OptionsDataAccess(optionsFilePath);
+
+            _autoDiscoveryRunner = new AutoDiscoveryRunner(
+                _session,
+                _outlookAccountPasswordProvider,
+                () => _optionsDataAccess.Load(),
+                (oldOptions, newOptions) => ApplyNewOptions(oldOptions, newOptions, _generalOptionsDataAccess.LoadOptions(), new OneTimeChangeCategoryTask[0]),
+                () => _generalOptionsDataAccess.LoadOptions(),
+                () => _currentVisibleOptionsFormOrNull == null,
+                Path.ChangeExtension(optionsFilePath, ".autodiscovery.xml"),
+                _profileTypeRegistry);
 
             _uiService = new UiService();
             var options = _optionsDataAccess.Load();
@@ -269,6 +282,7 @@ namespace CalDavSynchronizer
             var generalOptions = _generalOptionsDataAccess.LoadOptions();
 
             await _scheduler.SetOptions(options, generalOptions);
+            StartAutoDiscovery();
             if (generalOptions.TriggerSyncAfterSendReceive)
             {
                 s_logger.Info("Triggering sync after startup");
@@ -491,11 +505,30 @@ namespace CalDavSynchronizer
             ((Hierarchy) LogManager.GetRepository()).RaiseConfigurationChanged(EventArgs.Empty);
         }
 
+        /// <summary>Runs auto discovery shortly after start-up and then every IntervalMinutes, if it is configured (see AutoDiscoveryConfiguration).</summary>
+        private void StartAutoDiscovery()
+        {
+            var configuration = AutoDiscoveryConfiguration.Load();
+            if (!configuration.IsUsable)
+                return;
+
+            s_logger.Info($"Auto discovery enabled for {configuration.ServerUrl}, every {configuration.IntervalMinutes} minutes");
+            EnsureSynchronizationContext();
+            _autoDiscoveryTimer = new System.Windows.Forms.Timer { Interval = (int) TimeSpan.FromSeconds(20).TotalMilliseconds };
+            _autoDiscoveryTimer.Tick += async (sender, e) =>
+            {
+                _autoDiscoveryTimer.Interval = (int) TimeSpan.FromMinutes(AutoDiscoveryConfiguration.Load().IntervalMinutes).TotalMilliseconds;
+                await _autoDiscoveryRunner.RunAsync();
+            };
+            _autoDiscoveryTimer.Start();
+        }
+
         public async void SynchronizeNowAsync()
         {
             try
             {
                 s_logger.Info("Synchronization manually triggered");
+                await _autoDiscoveryRunner.RunAsync();
                 await _scheduler.RunNow();
             }
             catch (Exception x)
@@ -969,6 +1002,7 @@ namespace CalDavSynchronizer
 
         public void Dispose()
         {
+            _autoDiscoveryTimer?.Dispose();
             _trayNotifier.Dispose();
         }
     }

@@ -56,6 +56,7 @@
     <Compile Include="..\CalDavSynchronizer\Properties\AssemblyInfoVersion.cs">
       <Link>Properties\AssemblyInfoVersion.cs</Link>
     </Compile>
+    <Compile Include="AutoDiscovery\AutoDiscoveryPlannerFixture.cs" />
     <Compile Include="DDayICalWorkaround\CalendarDataPreprocessorFixture.cs" />
     <Compile Include="Implementation\Contacts\VCardTypeSwitch\VCardTypeDetectorFixture.cs" />
     <Compile Include="Implementation\Events\ColorCategoryMapperFixture.cs" />

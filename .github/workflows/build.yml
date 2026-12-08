@@ -43,7 +43,15 @@ jobs:
         run: msbuild CalDavSynchronizer\CalDavSynchronizer.csproj /p:Configuration=Release /p:ManifestCertificateThumbprint=${{ steps.cert.outputs.thumbprint }} /p:ManifestTimestampUrl= /m /v:minimal
 
       - name: Build unit tests
-        run: msbuild CalDavSynchronizer.UnitTest\CalDavSynchronizer.UnitTests.csproj /p:Configuration=Release /m /v:minimal
+        run: msbuild CalDavSynchronizer.UnitTest\CalDavSynchronizer.UnitTests.csproj /p:Configuration=Release /p:ManifestCertificateThumbprint=${{ steps.cert.outputs.thumbprint }} /p:ManifestTimestampUrl= /m /v:minimal
+
+      - name: Run unit tests
+        shell: pwsh
+        run: |
+          nuget install NUnit.ConsoleRunner -Version 3.18.3 -OutputDirectory tools -NonInteractive | Out-Null
+          $runner = Get-ChildItem tools -Recurse -Filter nunit3-console.exe | Select-Object -First 1
+          & $runner.FullName CalDavSynchronizer.UnitTest\bin\Release\CalDavSynchronizer.UnitTest.dll --where "class =~ AutoDiscovery" --noresult
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
       - uses: actions/upload-artifact@v4
         with:
