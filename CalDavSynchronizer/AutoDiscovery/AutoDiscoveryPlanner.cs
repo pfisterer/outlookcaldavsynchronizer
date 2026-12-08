@@ -295,7 +295,7 @@ namespace CalDavSynchronizer.AutoDiscovery
                     // Take over a profile the user set up by hand for the same collection and account instead of creating a second one.
                     var existing = (input.Unmanaged ?? new UnmanagedProfile[0]).FirstOrDefault(u =>
                         !adoptedProfiles.Contains(u.ProfileId) &&
-                        Key(kind, u.Url) == pair.Key &&
+                        AdoptionKey(kind, u.Url) == AdoptionKey(kind, pair.Value.Url) &&
                         (options.ManagedProfilesOnly || string.IsNullOrEmpty(options.UserName) || string.IsNullOrEmpty(u.UserName) || string.Equals(u.UserName, options.UserName, StringComparison.OrdinalIgnoreCase)));
 
                     if (existing != null)
@@ -347,6 +347,21 @@ namespace CalDavSynchronizer.AutoDiscovery
         public static string Key(ResourceKind kind, string url)
         {
             return kind + "|" + NormalizeUrl(url);
+        }
+
+        private static readonly Regex PrincipalSegment = new Regex("/(calendars|addressbooks/users)/([^/]+)/", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
+        /// <summary>Like <see cref="Key"/>, but the principal segment after /calendars/ or /addressbooks/users/ is reduced to the part before '@' (lower case). Nextcloud serves the same collection under the login name and under its mail-address alias, and hand-made profiles often use the other form; only for taking over hand-made profiles, so another user's principal never matches.</summary>
+        public static string AdoptionKey(ResourceKind kind, string url)
+        {
+            var normalized = NormalizeUrl(url);
+            normalized = PrincipalSegment.Replace(normalized, m =>
+            {
+                var principal = m.Groups[2].Value;
+                var at = principal.IndexOf('@');
+                return "/" + m.Groups[1].Value.ToLowerInvariant() + "/" + (at > 0 ? principal.Substring(0, at) : principal).ToLowerInvariant() + "/";
+            }, 1);
+            return kind + "|" + normalized;
         }
 
         public static bool Accept(RemoteResource remote, KindOptions kindOptions)

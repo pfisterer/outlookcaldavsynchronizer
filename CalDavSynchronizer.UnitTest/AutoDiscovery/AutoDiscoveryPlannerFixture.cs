@@ -317,6 +317,26 @@ namespace CalDavSynchronizer.UnitTest.AutoDiscovery
         }
 
         [Test]
+        public void AdoptsHandMadeProfilesThatUseTheOtherFormOfTheLoginName()
+        {
+            var personal = new RemoteResource { Kind = ResourceKind.Calendar, Url = Base + "calendars/anna@example.org/personal/", Name = "Personal" };
+            var shared = new RemoteResource { Kind = ResourceKind.Calendar, Url = Base + "calendars/anna@example.org/personal_shared_by_bob/", Name = "Bob", Shared = true };
+            var contacts = new RemoteResource { Kind = ResourceKind.AddressBook, Url = Base + "addressbooks/users/anna@example.org/team_shared_by_bob/", Name = "Team", Shared = true };
+            var input = Input(new[] { personal, shared }, new[] { contacts });
+            input.Options.ManagedProfilesOnly = true;
+            var handShared = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = Base + "calendars/anna/personal_shared_by_bob/", Name = "Bob" };
+            var handContacts = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = Base + "addressbooks/users/Anna/team_shared_by_bob/", Name = "Kontakte" };
+            var otherUser = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = Base + "calendars/bob/personal/", Name = "Bob direkt" };
+            input.Unmanaged = new[] { handShared, handContacts, otherUser };
+
+            var result = AutoDiscoveryPlanner.Plan(input);
+
+            Assert.That(Actions(result, ActionType.Adopt).Select(a => a.Unmanaged.ProfileId), Is.EquivalentTo(new[] { handShared.ProfileId, handContacts.ProfileId }));
+            Assert.That(Actions(result, ActionType.Create).Single().Remote.Url, Is.EqualTo(personal.Url));
+            Assert.That(Actions(result, ActionType.RemoveUnmanaged).Single().Unmanaged.ProfileId, Is.EqualTo(otherUser.ProfileId));
+        }
+
+        [Test]
         public void ManagedProfilesOnlyKeepsHandMadeProfilesWhenAListingFailed()
         {
             var input = Input(new[] { Calendar("personal") }, null);
