@@ -68,7 +68,8 @@ jobs:
         shell: pwsh
         run: |
           dotnet tool install --global wix --version 5.0.2
-          wix build Installer\CalDavSynchronizer.wxs -arch x64 -bindpath bin=CalDavSynchronizer\bin\Release -d Version=${{ steps.version.outputs.version }} -o dist\CalDavSynchronizer-AutoDiscovery-${{ steps.version.outputs.version }}.msi
+          wix build Installer\CalDavSynchronizer.wxs -wx -arch x64 -bindpath "bin=$(Resolve-Path CalDavSynchronizer\bin\Release)" -d Version=${{ steps.version.outputs.version }} -o dist\CalDavSynchronizer-AutoDiscovery-${{ steps.version.outputs.version }}.msi
+          if ((Get-ChildItem dist\*.msi).Length -lt 1MB) { throw "MSI too small, add-in files missing" }
           Compress-Archive -Path Installer\PolicyDefinitions\* -DestinationPath dist\CalDavSynchronizer-PolicyDefinitions.zip
           Get-ChildItem dist | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content dist\SHA256SUMS
 

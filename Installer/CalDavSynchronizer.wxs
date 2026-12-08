@@ -2,7 +2,7 @@
   MSI for the auto-discovery build of CalDavSynchronizer (WiX 5, built by .github/workflows/build.yml).
   Per-machine install to Program Files; the add-in is registered for 64-bit and 32-bit Office under HKLM, like the original setup does for "all users".
   Own UpgradeCode, so the original CalDavSynchronizer MSI and this build do not replace each other by accident; remove an existing original installation first.
-  Build: wix build Installer\CalDavSynchronizer.wxs -arch x64 -bindpath bin=CalDavSynchronizer\bin\Release -d Version=4.7.1001 -o CalDavSynchronizer.msi
+  Build: wix build Installer\CalDavSynchronizer.wxs -arch x64 -bindpath bin=<absolute path of CalDavSynchronizer\bin\Release> -d Version=4.7.1001 -o CalDavSynchronizer.msi
 -->
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="CalDavSynchronizer (Auto Discovery)" Manufacturer="CalDavSynchronizer" Version="$(Version)" UpgradeCode="{E7E01746-C9AD-4DF4-8DDE-40D2B042A8B5}" Scope="perMachine" Compressed="yes">
