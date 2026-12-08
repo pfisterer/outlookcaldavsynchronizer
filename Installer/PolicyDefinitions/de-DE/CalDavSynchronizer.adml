@@ -17,7 +17,9 @@ Anmeldung: „Datei“ liest Benutzername und Kennwort aus einer JSON-Datei (Pfa
 
 Ausschlüsse: Muster mit *, getrennt durch „;“, geprüft gegen den letzten Teil der URL oder den Anzeigenamen, z. B. contact_birthdays oder z-*-generated--*.
 
-Deaktiviert: Die automatische Erkennung ist aus; vorhandene Profile bleiben, wie sie sind.</string>
+Deaktiviert: Die automatische Erkennung ist aus; vorhandene Profile bleiben, wie sie sind.
+
+Nur verwaltete Profile: Ein von Hand angelegtes Profil für eine Sammlung, die der Server anbietet, wird übernommen (gleich mit welchem Benutzernamen); jedes andere Profil (andere Server, Google, Profile ohne URL) wird entfernt, aber nur, wenn alle Abfragen erfolgreich waren und Sammlungen geliefert haben. Sein Ordner wandert in „Gelöschte Elemente“, wenn er ein Kalender-, Kontakt- oder Aufgabenordner ist, den kein anderes Profil nutzt, und kein Standardordner ist; Standardordner wie der Hauptkalender werden nie angefasst.</string>
       <string id="CredentialSource_File">Datei (JSON)</string>
       <string id="CredentialSource_Outlook">Outlook-Konto</string>
       <string id="DisableUpdateCheck">Nicht nach neueren Versionen suchen</string>
@@ -40,6 +42,7 @@ Deaktiviert: Die automatische Erkennung ist aus; vorhandene Profile bleiben, wie
         <checkBox refId="TaskLists" defaultChecked="false">Aufgabenlisten</checkBox>
         <checkBox refId="IncludeShared" defaultChecked="true">Für den Benutzer freigegebene Sammlungen einbeziehen</checkBox>
         <checkBox refId="RemindersForShared" defaultChecked="true">Erinnerungen für freigegebene Kalender</checkBox>
+        <checkBox refId="ManagedProfilesOnly" defaultChecked="false">Nur verwaltete Profile (alle anderen Profile entfernen)</checkBox>
         <textBox refId="ExcludeCalendars"><label>Kalender ausschließen</label><defaultValue>contact_birthdays</defaultValue></textBox>
         <textBox refId="ExcludeAddressBooks"><label>Adressbücher ausschließen</label><defaultValue>z-*-generated--*</defaultValue></textBox>
         <textBox refId="ExcludeTaskLists"><label>Aufgabenlisten ausschließen</label></textBox>

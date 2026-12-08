@@ -38,6 +38,7 @@
         <boolean id="TaskLists" valueName="TaskLists"><trueValue><decimal value="1" /></trueValue><falseValue><decimal value="0" /></falseValue></boolean>
         <boolean id="IncludeShared" valueName="IncludeShared"><trueValue><decimal value="1" /></trueValue><falseValue><decimal value="0" /></falseValue></boolean>
         <boolean id="RemindersForShared" valueName="RemindersForShared"><trueValue><decimal value="1" /></trueValue><falseValue><decimal value="0" /></falseValue></boolean>
+        <boolean id="ManagedProfilesOnly" valueName="ManagedProfilesOnly"><trueValue><decimal value="1" /></trueValue><falseValue><decimal value="0" /></falseValue></boolean>
         <text id="ExcludeCalendars" valueName="ExcludeCalendars" />
         <text id="ExcludeAddressBooks" valueName="ExcludeAddressBooks" />
         <text id="ExcludeTaskLists" valueName="ExcludeTaskLists" />

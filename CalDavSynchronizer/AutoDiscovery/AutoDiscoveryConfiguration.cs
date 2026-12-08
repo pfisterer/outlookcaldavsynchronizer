@@ -73,6 +73,9 @@ namespace CalDavSynchronizer.AutoDiscovery
         public bool IncludeShared { get; set; } = true;
         public bool RemindersForShared { get; set; } = true;
 
+        /// <summary>Remove every profile auto discovery does not manage (hand-made profiles for offered collections are taken over).</summary>
+        public bool ManagedProfilesOnly { get; set; }
+
         public IReadOnlyList<string> ExcludeCalendars { get; set; } = new string[0];
         public IReadOnlyList<string> ExcludeAddressBooks { get; set; } = new string[0];
         public IReadOnlyList<string> ExcludeTaskLists { get; set; } = new string[0];
@@ -128,6 +131,7 @@ namespace CalDavSynchronizer.AutoDiscovery
             c.TaskLists = Bool(value("TaskLists"), c.TaskLists);
             c.IncludeShared = Bool(value("IncludeShared"), c.IncludeShared);
             c.RemindersForShared = Bool(value("RemindersForShared"), c.RemindersForShared);
+            c.ManagedProfilesOnly = Bool(value("ManagedProfilesOnly"), c.ManagedProfilesOnly);
             c.ExcludeCalendars = List(value("ExcludeCalendars"));
             c.ExcludeAddressBooks = List(value("ExcludeAddressBooks"));
             c.ExcludeTaskLists = List(value("ExcludeTaskLists"));
@@ -143,7 +147,8 @@ namespace CalDavSynchronizer.AutoDiscovery
                 AddressBooks = new KindOptions { Enabled = AddressBooks, IncludeShared = IncludeShared, Exclude = ExcludeAddressBooks },
                 TaskLists = new KindOptions { Enabled = TaskLists, IncludeShared = IncludeShared, Exclude = ExcludeTaskLists },
                 RemoveAfterMissing = RemoveAfterMissing,
-                UserName = userName
+                UserName = userName,
+                ManagedProfilesOnly = ManagedProfilesOnly
             };
         }
 

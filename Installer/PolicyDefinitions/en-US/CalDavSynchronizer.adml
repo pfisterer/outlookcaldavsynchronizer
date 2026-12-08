@@ -17,7 +17,9 @@ Login: "File" reads user name and password from a JSON file (dotted paths, e.g. 
 
 Exclusions: patterns with *, separated by ";", matched against the last part of the URL or the display name, e.g. contact_birthdays or z-*-generated--*.
 
-Disabled: auto discovery is off; existing profiles stay as they are.</string>
+Disabled: auto discovery is off; existing profiles stay as they are.
+
+Only managed profiles: a hand-made profile for a collection the server offers is taken over (whatever user name it uses); every other profile (other servers, Google, profiles without URL) is removed, but only after all listings succeeded and returned collections. Its folder moves to Deleted Items if it is a calendar, contact or task folder that no other profile uses and is not a default folder; default folders such as the main calendar are never touched.</string>
       <string id="CredentialSource_File">File (JSON)</string>
       <string id="CredentialSource_Outlook">Outlook account</string>
       <string id="DisableUpdateCheck">Do not check for newer versions</string>
@@ -40,6 +42,7 @@ Disabled: auto discovery is off; existing profiles stay as they are.</string>
         <checkBox refId="TaskLists" defaultChecked="false">Task lists</checkBox>
         <checkBox refId="IncludeShared" defaultChecked="true">Include collections shared with the user</checkBox>
         <checkBox refId="RemindersForShared" defaultChecked="true">Reminders for shared calendars</checkBox>
+        <checkBox refId="ManagedProfilesOnly" defaultChecked="false">Only managed profiles (remove all other profiles)</checkBox>
         <textBox refId="ExcludeCalendars"><label>Exclude calendars</label><defaultValue>contact_birthdays</defaultValue></textBox>
         <textBox refId="ExcludeAddressBooks"><label>Exclude address books</label><defaultValue>z-*-generated--*</defaultValue></textBox>
         <textBox refId="ExcludeTaskLists"><label>Exclude task lists</label></textBox>

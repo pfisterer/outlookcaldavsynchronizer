@@ -58,6 +58,7 @@ The first key that has a value wins, so group policy overrides the user. The ADM
 | `IncludeShared` | DWORD | 1 | include collections shared with the user |
 | `RemindersForShared` | DWORD | 1 | 0 = no reminders from calendars shared by others |
 | `ExcludeCalendars`, `ExcludeAddressBooks`, `ExcludeTaskLists` | SZ (`;`-separated) or MULTI_SZ | – | patterns with `*`, matched against the last URL segment or the display name, e.g. `contact_birthdays`, `z-*-generated--*` |
+| `ManagedProfilesOnly` | DWORD | 0 | 1 = only profiles auto discovery manages are kept: a hand-made profile for an offered collection is taken over whatever its user name, every other profile (other servers, Google, no URL) is removed once all listings succeeded and returned collections; its folder moves to Deleted Items unless it is a default folder, not a calendar/contact/task folder, or still used |
 | `FolderSuffix` | SZ | – | appended to new folder names, e.g. ` (Nextcloud)` |
 
 Example (Nextcloud, login from a per-user file on a share):

@@ -87,6 +87,9 @@ namespace CalDavSynchronizer.AutoDiscovery
 
         public string UserName { get; set; }
 
+        /// <summary>Only profiles auto discovery manages are kept: a hand-made profile for an offered collection is taken over whatever its user name, every other hand-made profile is removed.</summary>
+        public bool ManagedProfilesOnly { get; set; }
+
         public KindOptions For(ResourceKind kind)
         {
             switch (kind)
@@ -108,7 +111,10 @@ namespace CalDavSynchronizer.AutoDiscovery
         Rename,
         ChangeAccess,
         Remove,
-        Forget
+        Forget,
+
+        /// <summary>Remove a hand-made profile (only with <see cref="PlannerOptions.ManagedProfilesOnly"/>).</summary>
+        RemoveUnmanaged
     }
 
     public class PlannedAction
@@ -187,6 +193,8 @@ namespace CalDavSynchronizer.AutoDiscovery
             }
 
             var adoptedProfiles = new HashSet<Guid>();
+            var allListingsAvailable = true;
+            var anythingOffered = false;
 
             foreach (ResourceKind kind in Enum.GetValues(typeof(ResourceKind)))
             {
@@ -200,6 +208,7 @@ namespace CalDavSynchronizer.AutoDiscovery
                 if (input.Remote == null || !input.Remote.TryGetValue(kind, out remoteList) || remoteList == null)
                 {
                     result.Warnings.Add($"{kind}: listing not available, nothing changed");
+                    allListingsAvailable = false;
                     continue;
                 }
 
@@ -210,6 +219,9 @@ namespace CalDavSynchronizer.AutoDiscovery
                     if (!offered.ContainsKey(key))
                         offered[key] = remote;
                 }
+
+                if (offered.Count > 0)
+                    anythingOffered = true;
 
                 var wanted = offered.Where(p => Accept(p.Value, kindOptions)).ToDictionary(p => p.Key, p => p.Value);
 
@@ -284,7 +296,7 @@ namespace CalDavSynchronizer.AutoDiscovery
                     var existing = (input.Unmanaged ?? new UnmanagedProfile[0]).FirstOrDefault(u =>
                         !adoptedProfiles.Contains(u.ProfileId) &&
                         Key(kind, u.Url) == pair.Key &&
-                        (string.IsNullOrEmpty(options.UserName) || string.IsNullOrEmpty(u.UserName) || string.Equals(u.UserName, options.UserName, StringComparison.OrdinalIgnoreCase)));
+                        (options.ManagedProfilesOnly || string.IsNullOrEmpty(options.UserName) || string.IsNullOrEmpty(u.UserName) || string.Equals(u.UserName, options.UserName, StringComparison.OrdinalIgnoreCase)));
 
                     if (existing != null)
                     {
@@ -303,6 +315,22 @@ namespace CalDavSynchronizer.AutoDiscovery
                     var prefix = kind + "|";
                     foreach (var key in dismissed.Where(d => d.StartsWith(prefix, StringComparison.Ordinal) && !offered.ContainsKey(d)).ToList())
                         dismissed.Remove(key);
+                }
+            }
+
+            // Only managed profiles wanted: remove every hand-made profile that was not taken over, but only after complete, non-empty listings, so a server problem never wipes the profile list.
+            if (options.ManagedProfilesOnly)
+            {
+                var unmanaged = (input.Unmanaged ?? new UnmanagedProfile[0]).Where(u => !adoptedProfiles.Contains(u.ProfileId)).ToList();
+                if (unmanaged.Count > 0)
+                {
+                    if (!allListingsAvailable)
+                        result.Warnings.Add($"{unmanaged.Count} hand-made profile(s) kept, because not every listing succeeded");
+                    else if (!anythingOffered)
+                        result.Warnings.Add($"{unmanaged.Count} hand-made profile(s) kept, because the server reports no collections at all");
+                    else
+                        foreach (var profile in unmanaged)
+                            result.Actions.Add(new PlannedAction { Type = ActionType.RemoveUnmanaged, Unmanaged = profile, Reason = "only managed profiles allowed" });
                 }
             }
 

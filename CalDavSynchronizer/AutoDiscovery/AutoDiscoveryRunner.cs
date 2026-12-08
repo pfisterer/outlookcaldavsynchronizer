@@ -157,7 +157,7 @@ namespace CalDavSynchronizer.AutoDiscovery
                 Remote = remote.ToDictionary(p => p.Key, p => p.Value),
                 Managed = stillManaged.Select(m => ToManagedProfile(m, optionsById[m.ProfileId])).ToArray(),
                 DeletedByUser = deletedByUser.Select(m => new ManagedProfile { ProfileId = m.ProfileId, Kind = m.Kind, Url = m.Url, Name = m.FolderName }).ToArray(),
-                Unmanaged = oldOptions.Where(o => !managedIds.Contains(o.Id) && !string.IsNullOrEmpty(o.CalenderUrl)).Select(o => new UnmanagedProfile { ProfileId = o.Id, Url = o.CalenderUrl, UserName = o.UserName, Name = o.Name }).ToArray(),
+                Unmanaged = oldOptions.Where(o => !managedIds.Contains(o.Id)).Select(o => new UnmanagedProfile { ProfileId = o.Id, Url = o.CalenderUrl, UserName = o.UserName, Name = o.Name }).ToArray(),
                 State = state.ToPlannerState(),
                 Options = configuration.ToPlannerOptions(login.Item1)
             };
@@ -220,6 +220,8 @@ namespace CalDavSynchronizer.AutoDiscovery
                 case ActionType.Forget:
                     entries.Remove(action.Managed.ProfileId);
                     return false;
+                case ActionType.RemoveUnmanaged:
+                    return RemoveUnmanaged(action.Unmanaged, options);
                 default:
                     return false;
             }
@@ -519,6 +521,113 @@ namespace CalDavSynchronizer.AutoDiscovery
                 if (!taken.Contains(candidate))
                     return candidate;
             }
+        }
+
+        /// <summary>
+        /// Removes a hand-made profile. Its folder moves to Deleted Items only if it is a calendar, contact or task folder that no other profile uses, is not a default folder of its store and holds no folder another profile uses; otherwise it stays as it is.
+        /// </summary>
+        private bool RemoveUnmanaged(UnmanagedProfile unmanaged, List<Options> options)
+        {
+            var profile = options.FirstOrDefault(o => o.Id == unmanaged.ProfileId);
+            if (profile == null)
+                return false;
+
+            options.Remove(profile);
+
+            if (options.Any(o => o.OutlookFolderEntryId == profile.OutlookFolderEntryId))
+                return true;
+
+            var folder = TryGetFolder(profile);
+            if (folder == null)
+                return true;
+
+            try
+            {
+                string reason;
+                if (MayTrashFolder(folder, options, out reason))
+                {
+                    s_logger.Info($"Auto discovery: moving folder '{folder.FolderPath}' of removed profile '{profile.Name}' to Deleted Items");
+                    folder.Delete();
+                }
+                else
+                {
+                    s_logger.Info($"Auto discovery: folder '{folder.FolderPath}' of removed profile '{profile.Name}' kept ({reason})");
+                }
+            }
+            catch (Exception x)
+            {
+                s_logger.Warn($"Auto discovery: could not move folder of profile '{profile.Name}' to Deleted Items", x);
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(folder);
+            }
+
+            return true;
+        }
+
+        private bool MayTrashFolder(Folder folder, List<Options> remainingProfiles, out string reason)
+        {
+            var itemType = folder.DefaultItemType;
+            if (itemType != OlItemType.olAppointmentItem && itemType != OlItemType.olContactItem && itemType != OlItemType.olTaskItem)
+            {
+                reason = "not a calendar, contact or task folder";
+                return false;
+            }
+
+            var store = folder.Store;
+            try
+            {
+                foreach (var defaultFolder in new[] { OlDefaultFolders.olFolderCalendar, OlDefaultFolders.olFolderContacts, OlDefaultFolders.olFolderTasks, OlDefaultFolders.olFolderInbox, OlDefaultFolders.olFolderNotes, OlDefaultFolders.olFolderJournal })
+                {
+                    Folder candidate = null;
+                    try
+                    {
+                        candidate = (Folder) store.GetDefaultFolder(defaultFolder);
+                        if (_session.CompareEntryIDs(candidate.EntryID, folder.EntryID))
+                        {
+                            reason = "default folder";
+                            return false;
+                        }
+                    }
+                    catch (Exception)
+                    {
+                        // The store may not have this default folder (e.g. a PST without journal).
+                    }
+                    finally
+                    {
+                        if (candidate != null)
+                            System.Runtime.InteropServices.Marshal.ReleaseComObject(candidate);
+                    }
+                }
+            }
+            finally
+            {
+                System.Runtime.InteropServices.Marshal.ReleaseComObject(store);
+            }
+
+            var path = folder.FolderPath + "\\";
+            foreach (var other in remainingProfiles)
+            {
+                var otherFolder = TryGetFolder(other);
+                if (otherFolder == null)
+                    continue;
+                try
+                {
+                    if (otherFolder.FolderPath.StartsWith(path, StringComparison.OrdinalIgnoreCase))
+                    {
+                        reason = $"contains the folder of profile '{other.Name}'";
+                        return false;
+                    }
+                }
+                finally
+                {
+                    System.Runtime.InteropServices.Marshal.ReleaseComObject(otherFolder);
+                }
+            }
+
+            reason = null;
+            return true;
         }
 
         private Folder TryGetFolder(Options profile)

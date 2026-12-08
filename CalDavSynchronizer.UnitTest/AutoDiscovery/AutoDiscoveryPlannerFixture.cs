@@ -298,6 +298,64 @@ namespace CalDavSynchronizer.UnitTest.AutoDiscovery
         }
 
         [Test]
+        public void ManagedProfilesOnlyAdoptsMatchingAndRemovesOtherHandMadeProfiles()
+        {
+            var personal = Calendar("personal");
+            var input = Input(new[] { personal }, new[] { AddressBook("contacts") });
+            input.Options.UserName = "anna";
+            input.Options.ManagedProfilesOnly = true;
+            var mailLogin = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = personal.Url, UserName = "anna@example.org", Name = "Nextcloud" };
+            var sameAgain = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = personal.Url, UserName = "anna", Name = "Nextcloud (2)" };
+            var oldServer = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = "https://old.example.org/SOGo/dav/anna/Calendar/personal/", Name = "SOGo" };
+            var noUrl = new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = "", Name = "Google" };
+            input.Unmanaged = new[] { mailLogin, sameAgain, oldServer, noUrl };
+
+            var result = AutoDiscoveryPlanner.Plan(input);
+
+            Assert.That(Actions(result, ActionType.Adopt).Single().Unmanaged.ProfileId, Is.EqualTo(mailLogin.ProfileId));
+            Assert.That(Actions(result, ActionType.RemoveUnmanaged).Select(a => a.Unmanaged.ProfileId), Is.EquivalentTo(new[] { sameAgain.ProfileId, oldServer.ProfileId, noUrl.ProfileId }));
+        }
+
+        [Test]
+        public void ManagedProfilesOnlyKeepsHandMadeProfilesWhenAListingFailed()
+        {
+            var input = Input(new[] { Calendar("personal") }, null);
+            input.Options.ManagedProfilesOnly = true;
+            input.Unmanaged = new[] { new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = "https://old.example.org/cal/", Name = "Old" } };
+
+            var result = AutoDiscoveryPlanner.Plan(input);
+
+            Assert.That(Actions(result, ActionType.RemoveUnmanaged), Is.Empty);
+            Assert.That(result.Warnings, Has.Some.Contains("not every listing succeeded"));
+        }
+
+        [Test]
+        public void ManagedProfilesOnlyKeepsHandMadeProfilesWhenTheServerListsNothing()
+        {
+            var input = Input(new RemoteResource[0], new RemoteResource[0]);
+            input.Options.ManagedProfilesOnly = true;
+            input.Unmanaged = new[] { new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = "https://old.example.org/cal/", Name = "Old" } };
+
+            var result = AutoDiscoveryPlanner.Plan(input);
+
+            Assert.That(Actions(result, ActionType.RemoveUnmanaged), Is.Empty);
+        }
+
+        [Test]
+        public void WithoutManagedProfilesOnlyHandMadeProfilesStay()
+        {
+            var input = Input(new[] { Calendar("personal") }, new RemoteResource[0]);
+            input.Options.UserName = "anna";
+            input.Unmanaged = new[] { new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = Calendar("personal").Url, UserName = "anna@example.org" }, new UnmanagedProfile { ProfileId = Guid.NewGuid(), Url = "https://old.example.org/cal/" } };
+
+            var result = AutoDiscoveryPlanner.Plan(input);
+
+            Assert.That(Actions(result, ActionType.RemoveUnmanaged), Is.Empty);
+            Assert.That(Actions(result, ActionType.Adopt), Is.Empty);
+            Assert.That(Actions(result, ActionType.Create), Has.Count.EqualTo(1));
+        }
+
+        [Test]
         public void NormalizesUrls()
         {
             Assert.That(AutoDiscoveryPlanner.NormalizeUrl("HTTPS://Cloud.Example.org/remote.php/dav/calendars/anna/pers%C3%B6nlich"), Is.EqualTo("https://cloud.example.org/remote.php/dav/calendars/anna/persönlich/"));
@@ -331,6 +389,8 @@ namespace CalDavSynchronizer.UnitTest.AutoDiscovery
             Assert.That(configuration.RemindersForShared, Is.False);
             Assert.That(configuration.AddressBooks, Is.True);
             Assert.That(configuration.TaskLists, Is.False);
+            Assert.That(configuration.ManagedProfilesOnly, Is.False);
+            Assert.That(AutoDiscoveryConfiguration.FromValues(name => name == "ManagedProfilesOnly" ? (object) 1 : null).ToPlannerOptions("anna").ManagedProfilesOnly, Is.True);
         }
 
         [Test]
