@@ -70,6 +70,18 @@ jobs:
           dotnet tool install --global wix --version 5.0.2
           wix build Installer\CalDavSynchronizer.wxs -wx -arch x64 -bindpath "bin=$(Resolve-Path CalDavSynchronizer\bin\Release)" -d Version=${{ steps.version.outputs.version }} -o dist\CalDavSynchronizer-AutoDiscovery-${{ steps.version.outputs.version }}.msi
           if ((Get-ChildItem dist\*.msi).Length -lt 1MB) { throw "MSI too small, add-in files missing" }
+          # Every assembly the VSTO application manifest marks as "install" must be in bin and must not be excluded by the WiX source
+          $bin = Resolve-Path CalDavSynchronizer\bin\Release
+          [xml]$m = Get-Content "$bin\CalDavSynchronizer.dll.manifest"
+          $wxs = Get-Content Installer\CalDavSynchronizer.wxs -Raw
+          $excluded = [regex]::Matches($wxs, 'Exclude Files="!\(bindpath\.bin\)\\([^"*]+)"') | ForEach-Object { $_.Groups[1].Value }
+          $install = $m.SelectNodes("//*[local-name()='dependentAssembly'][@dependencyType='install']") | ForEach-Object { $_.codebase }
+          foreach ($f in $install) {
+            if (-not (Test-Path (Join-Path $bin $f))) { throw "Manifest needs $f, missing in bin" }
+            if ($excluded -contains $f) { throw "Manifest needs $f, but the WiX source excludes it" }
+          }
+          Write-Host "Install dependencies OK: $($install.Count) (incl. $(@($install | Where-Object { $_ -like '*Utilities*' }) -join ', '))"
+          if (-not ($install | Where-Object { $_ -like 'Microsoft.Office.Tools.Outlook.v4.0.Utilities.dll' })) { throw "Microsoft.Office.Tools.Outlook.v4.0.Utilities.dll not among install dependencies" }
           Compress-Archive -Path Installer\PolicyDefinitions\* -DestinationPath dist\CalDavSynchronizer-PolicyDefinitions.zip
           Get-ChildItem dist | ForEach-Object { "$((Get-FileHash $_.FullName -Algorithm SHA256).Hash.ToLower())  $($_.Name)" } | Set-Content dist\SHA256SUMS
 
