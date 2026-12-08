@@ -16,13 +16,9 @@
     </StandardDirectory>
 
     <ComponentGroup Id="AddInFiles" Directory="INSTALLFOLDER">
-      <!-- The Microsoft.Office.Tools / VSTO runtime assemblies come with the Visual Studio Tools for Office runtime (GAC) and are not shipped. The *.v4.0.Utilities assemblies are NOT part of the runtime and must be shipped with the add-in (otherwise VSTO fails with FileNotFoundException). -->
+      <!-- Everything the VSTO application manifest marks as "install" is shipped, including Microsoft.Office.Tools*.dll: the *.v4.0.Utilities assemblies are not part of the VSTO runtime (missing them = FileNotFoundException at load), the others are taken from the GAC anyway. CI checks this against the manifest. -->
       <Files Include="!(bindpath.bin)\**">
         <Exclude Files="!(bindpath.bin)\**\*.pdb" />
-        <Exclude Files="!(bindpath.bin)\Microsoft.Office.Tools.dll" />
-        <Exclude Files="!(bindpath.bin)\Microsoft.Office.Tools.Common.dll" />
-        <Exclude Files="!(bindpath.bin)\Microsoft.Office.Tools.Outlook.dll" />
-        <Exclude Files="!(bindpath.bin)\Microsoft.Office.Tools.v4.0.Framework.dll" />
         <Exclude Files="!(bindpath.bin)\Microsoft.VisualStudio.Tools.Applications.Runtime.dll" />
       </Files>
     </ComponentGroup>
